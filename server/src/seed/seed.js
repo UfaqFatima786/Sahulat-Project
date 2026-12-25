@@ -20,11 +20,17 @@ const services = await Service.insertMany([
   { name: 'Electrician visit', category: 'Home Services', price: 1200, description: 'Wiring, switches, fans' },
   { name: 'AC service', category: 'Home Services', price: 3000, description: 'Cleaning and gas check' },
   { name: 'Deep home cleaning', category: 'Home Services', price: 4500, description: 'Full house cleaning' },
+  { name: 'Carpenter visit', category: 'Home Services', price: 1800, description: 'Doors, cabinets and small wood repairs' },
   { name: 'Doctor home visit', category: 'Health', price: 2500, description: 'General physician at home' },
   { name: 'Lab sample collection', category: 'Health', price: 1800, description: 'Blood tests at your door' },
   { name: 'Physiotherapy session', category: 'Health', price: 3000, description: '60 minute session' },
+  { name: 'Nurse home visit', category: 'Health', price: 2200, description: 'Basic nursing care and health checks' },
+  { name: 'Elderly care visit', category: 'Health', price: 2000, description: 'Friendly support with everyday care' },
   { name: 'Matric maths tutor (1 hr)', category: 'Tutoring', price: 1000, description: 'Home tuition' },
   { name: 'Quran tutor (1 hr)', category: 'Tutoring', price: 800, description: 'Nazra and tajweed' },
+  { name: 'English tutor (1 hr)', category: 'Tutoring', price: 1000, description: 'English language and grammar tuition' },
+  { name: 'Science tutor (1 hr)', category: 'Tutoring', price: 1200, description: 'School science tuition at home' },
+  { name: 'Primary school tutor (1 hr)', category: 'Tutoring', price: 900, description: 'Support for primary school subjects' },
 ]);
 
 const pw = 'Test@1234';

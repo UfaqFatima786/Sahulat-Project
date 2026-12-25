@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import api, { errMsg } from '../api/axios';
+import { CATEGORIES, rs } from '../constants';
 import ParticlesBackground from '../components/ParticlesBackground';
 
 const categories = [
-  { icon: '⌂', title: 'Home services', detail: 'Repairs, cleaning and everyday home help.' },
-  { icon: '✚', title: 'Health & wellness', detail: 'Care and wellness services at your doorstep.' },
-  { icon: '✦', title: 'Tutoring', detail: 'Find local tutors for the subjects that matter.' },
+  { icon: '⌂', title: CATEGORIES[0], detail: 'Repairs, cleaning and everyday home help.' },
+  { icon: '✚', title: CATEGORIES[1], detail: 'Care and wellness services at your doorstep.' },
+  { icon: '✦', title: CATEGORIES[2], detail: 'Find local tutors for the subjects that matter.' },
 ];
 
 const steps = [
@@ -14,6 +17,22 @@ const steps = [
 ];
 
 export default function Landing({ theme }) {
+  const [services, setServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState('');
+  const [servicesRequest, setServicesRequest] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setServicesLoading(true);
+    setServicesError('');
+    api.get('/services')
+      .then(({ data }) => { if (active) setServices(data.services); })
+      .catch((error) => { if (active) setServicesError(errMsg(error)); })
+      .finally(() => { if (active) setServicesLoading(false); });
+    return () => { active = false; };
+  }, [servicesRequest]);
+
   return (
     <div className="public-landing">
       <section className="home-hero landing-hero">
@@ -60,10 +79,57 @@ export default function Landing({ theme }) {
               <span className="category-mark">{category.icon}</span>
               <h3>{category.title}</h3>
               <p>{category.detail}</p>
-              <Link to="/register">Explore services <span aria-hidden="true">→</span></Link>
+              <a href={`#services-${index + 1}`}>Explore services <span aria-hidden="true">→</span></a>
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="landing-section" id="services">
+        <div className="landing-section-heading">
+          <span className="section-kicker">SERVICES AVAILABLE NEAR YOU</span>
+          <h2 className="section-title">Explore our services</h2>
+          <p>Browse services and prices, then create an account to book.</p>
+        </div>
+        {servicesError ? (
+          <p className="err text-center" role="alert">
+            Could not load services: {servicesError}{' '}
+            <button type="button" className="font-semibold underline" onClick={() => setServicesRequest((request) => request + 1)}>Try again</button>
+          </p>
+        ) : servicesLoading ? (
+          <p className="text-center text-sm text-slate-500" role="status">Loading services…</p>
+        ) : services.length === 0 ? (
+          <p className="text-center text-sm text-slate-500">No services are available right now.</p>
+        ) : CATEGORIES.map((category, index) => {
+          const categoryServices = services.filter((service) => service.category === category);
+          if (categoryServices.length === 0) return null;
+          return (
+            <section key={category} id={`services-${index + 1}`} className="category-section">
+              <div className="section-heading">
+                <span className={`category-mark category-mark-${index + 1}`}>{categories[index].icon}</span>
+                <div><span className="section-kicker">EXPLORE SAHULAT</span><h3 className="section-title">{category}</h3></div>
+                <span className="section-count">{categoryServices.length} services</span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {categoryServices.map((service) => (
+                  <article key={service._id} className={`card service-card service-card-${index + 1} flex flex-col justify-between gap-4`}>
+                    <div className="service-card-top">
+                      {service.imageUrl
+                        ? <img className="service-image" src={service.imageUrl} alt={service.name} loading="lazy" />
+                        : <span className="service-icon" aria-hidden="true">{categories[index].icon}</span>}
+                      <span className="service-arrow" aria-hidden="true">↗</span>
+                    </div>
+                    <div><p className="font-bold">{service.name}</p><p className="mt-1 text-sm text-slate-600">{service.description}</p></div>
+                    <div className="service-card-bottom">
+                      <span className="service-price">{rs(service.price)}<small> / visit</small></span>
+                      <Link className="btn-primary" to="/register">Sign up to book <span aria-hidden="true">→</span></Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </section>
 
       <section className="landing-section landing-how" data-reveal>
