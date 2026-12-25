@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import api, { errMsg } from '../api/axios';
 import { usePolling } from '../hooks/usePolling';
 import { setBalance } from '../store';
 import { Badge, PageTitle, Spinner, Timeline, Verified } from '../components/ui';
-import { fmt, rs } from '../constants';
+import { fmt, fmtPakistan, rs } from '../constants';
 
 const NEXT = { Requested: 'Accepted', Accepted: 'On the way', 'On the way': 'In Progress', 'In Progress': 'Completed' };
 const LABEL = { Accepted: 'Accept job', 'On the way': "I'm on the way", 'In Progress': 'Start work', Completed: 'Mark completed' };
@@ -13,6 +13,7 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${M
 
 export default function BookingDetail() {
   const { id } = useParams();
+  const location = useLocation();
   const { user } = useSelector((s) => s.auth);
   const dispatch = useDispatch();
   const [b, setB] = useState(null);
@@ -22,14 +23,28 @@ export default function BookingDetail() {
   const [reviewBusy, setReviewBusy] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const idemKey = useRef(uuid()); // same key for retries of the same attempt
 
   const load = useCallback(() => api.get(`/bookings/${id}`).then((r) => {
     setB(r.data.booking);
     setReview(r.data.review);
+    setNow(Date.now());
   }).catch((e) => setMsg({ type: 'err', text: errMsg(e) })), [id]);
   useEffect(() => { load(); }, [load]);
   usePolling(load, 12000);
+  useEffect(() => {
+    if (!b || !['Accepted', 'On the way'].includes(b.status)) return undefined;
+    const scheduledAt = new Date(b.scheduledAt).getTime();
+    if (scheduledAt <= now) return undefined;
+    const timer = window.setTimeout(() => setNow(Date.now()), scheduledAt - now);
+    return () => window.clearTimeout(timer);
+  }, [b, now]);
+  useEffect(() => {
+    if (user.role === 'customer' && b?.status === 'Completed' && location.hash === '#review-provider') {
+      document.getElementById('review-provider')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [b?.status, location.hash, user.role]);
 
   const setStatus = async (status) => {
     setBusy(true); setMsg({});
@@ -68,6 +83,7 @@ export default function BookingDetail() {
   if (!b) return msg.text ? <p className="err">{msg.text}</p> : <Spinner />;
   const isCustomer = user.role === 'customer', isProvider = user.role === 'provider';
   const next = NEXT[b.status];
+  const waitingForStart = isProvider && ['Accepted', 'On the way'].includes(b.status) && new Date(b.scheduledAt).getTime() > now;
   const canCancel = ['Requested', 'Accepted', 'On the way'].includes(b.status) && user.role !== 'provider' || (isProvider && ['Accepted', 'On the way'].includes(b.status));
 
   return (
@@ -86,14 +102,15 @@ export default function BookingDetail() {
           <div className="flex flex-wrap gap-2 pt-2">
             {isCustomer && b.paymentStatus === 'Unpaid' && b.status !== 'Cancelled' && <button className="btn-primary" disabled={busy} onClick={pay}>Pay {rs(b.price)} from wallet</button>}
             {b.paymentStatus !== 'Unpaid' && <Link className="btn-ghost" to={`/receipt/${b._id}`}>View receipt</Link>}
-            {isProvider && next && <button className="btn-primary" disabled={busy} onClick={() => setStatus(next)}>{LABEL[next]}</button>}
+            {isProvider && next && <button className="btn-primary" disabled={busy || waitingForStart} onClick={() => setStatus(next)}>{waitingForStart ? `Available at ${fmtPakistan(b.scheduledAt)}` : LABEL[next]}</button>}
             {canCancel && <button className="btn-danger" disabled={busy} onClick={() => window.confirm('Cancel this booking?') && setStatus('Cancelled')}>Cancel booking</button>}
+            {waitingForStart && <p className="w-full text-xs text-amber-700">Work updates unlock at the appointment time (Pakistan time).</p>}
           </div>
         </div>
         <div className="card"><h2 className="mb-3 font-bold">Status history</h2><Timeline history={b.statusHistory} /></div>
       </div>
       {isCustomer && b.status === 'Completed' && (
-        <section className="card mt-4 space-y-3">
+        <section id="review-provider" className="card mt-4 space-y-3">
           <h2 className="text-lg font-bold">Review your provider</h2>
           {!b.provider ? <p className="text-sm text-slate-500">A provider was not assigned to this booking.</p> : review ? (
             <div className="space-y-1">

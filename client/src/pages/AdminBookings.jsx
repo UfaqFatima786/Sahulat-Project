@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api/axios';
 import { Badge, Empty, PageTitle } from '../components/ui';
 import { AREAS, CATEGORIES, STATUSES, fmt, rs } from '../constants';
+import { usePolling } from '../hooks/usePolling';
 
 export default function AdminBookings() {
   const [f, setF] = useState({ q: '', status: '', category: '', area: '', from: '', to: '' });
@@ -10,8 +11,9 @@ export default function AdminBookings() {
   const [d, setD] = useState({ items: [], total: 0, pages: 1 });
   const [err, setErr] = useState('');
   const qs = (extra = {}) => new URLSearchParams(Object.entries({ ...f, ...extra }).filter(([, v]) => v)).toString();
-  const load = () => api.get(`/admin/bookings?${qs({ page })}`).then((r) => setD(r.data)).catch((e) => setErr(errMsg(e)));
+  const load = () => api.get(`/admin/bookings?${qs({ page })}`).then((r) => { setD(r.data); setErr(''); }).catch((e) => setErr(errMsg(e)));
   useEffect(() => { load(); }, [page, f.status, f.category, f.area, f.from, f.to]);
+  usePolling(load, 15000);
   const search = (e) => { e.preventDefault(); setPage(1); load(); };
   const exportReport = async (format) => {
     setErr('');

@@ -215,10 +215,17 @@ export default function Home() {
       <section className="bookings-section" data-reveal><div className="section-heading"><span className="category-mark category-mark-3">↗</span><div><span className="section-kicker">YOUR SAHULAT ACTIVITY</span><h2 className="section-title">My bookings</h2></div></div>
       {bookings.length === 0 ? <Empty>No bookings yet. Choose a service above to make your first booking.</Empty> : (
         <div className="space-y-2">{bookings.map((b) => (
-          <Link key={b._id} to={`/bookings/${b._id}`} className="card flex flex-wrap items-center justify-between gap-2 hover:border-brand">
-            <div><p className="font-semibold">{b.serviceName} <span className="text-sm font-normal text-slate-500">{b.trackingNo}</span></p><p className="text-xs text-slate-500">{fmt(b.scheduledAt)} · {b.area}</p></div>
-            <div className="flex gap-2"><Badge text={b.paymentStatus} /><Badge text={b.status} /></div>
-          </Link>))}</div>
+          <div key={b._id} className="card flex flex-wrap items-center justify-between gap-2">
+            <Link to={`/bookings/${b._id}`} className="min-w-0 flex-1 hover:text-brand">
+              <p className="font-semibold">{b.serviceName} <span className="text-sm font-normal text-slate-500">{b.trackingNo}</span></p>
+              <p className="text-xs text-slate-500">{fmt(b.scheduledAt)} · {b.area}</p>
+            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge text={b.paymentStatus} /><Badge text={b.status} />
+              <Link className="btn-ghost" to={`/bookings/${b._id}`}>Details</Link>
+              {b.status === 'Completed' && b.provider && <Link className="btn-primary" to={`/bookings/${b._id}#review-provider`}>Leave review</Link>}
+            </div>
+          </div>))}</div>
       )}
       </section>
       {sel && <BookModal service={sel} onClose={() => setSel(null)} />}

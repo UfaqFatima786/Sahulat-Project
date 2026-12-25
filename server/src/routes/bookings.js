@@ -20,7 +20,6 @@ const POP = [
   { path: 'provider', select: 'name phone' },
 ];
 
-// Ownership rules (checked on the server for every booking route)
 async function canView(user, b) {
   if (user.role === 'admin') return true;
   if (user.role === 'customer') return String(b.customer._id || b.customer) === String(user._id);
@@ -37,7 +36,6 @@ async function loadOwned(req) {
   return b;
 }
 
-// ---- Customer creates a booking ----
 router.post('/', allow('customer'), imageUpload.array('photos', 3), wrap(async (req, res) => {
   const { serviceId } = req.body;
   const area = str(req.body.area), address = str(req.body.address), notes = str(req.body.notes);
@@ -86,7 +84,6 @@ router.post('/', allow('customer'), imageUpload.array('photos', 3), wrap(async (
     booking: booking._id,
   });
 
-  // Notify verified providers of this category about the new job.
   const providers = await Provider.find({ status: 'verified', category: service.category }).select('user');
   await Promise.all(providers.map(async (p) => {
     await notify(p.user, { type: 'new-job', message: `New job ${booking.trackingNo}: ${service.name} in ${area}`, booking: booking._id });
@@ -94,7 +91,6 @@ router.post('/', allow('customer'), imageUpload.array('photos', 3), wrap(async (
   res.status(201).json({ booking });
 }));
 
-// ---- Available hourly service slots ----
 router.get('/availability', wrap(async (req, res) => {
   const serviceId = typeof req.query.serviceId === 'string' ? req.query.serviceId : '';
   const date = typeof req.query.date === 'string' ? req.query.date : '';
@@ -113,7 +109,6 @@ router.get('/availability', wrap(async (req, res) => {
   res.json({ availableTimes: futureSlots.filter(({ scheduledAt }) => !occupied.has(scheduledAt.getTime())).map(({ time }) => time) });
 }));
 
-// ---- List ----
 router.get('/', wrap(async (req, res) => {
   let filter = {};
   if (req.user.role === 'customer') filter = { customer: req.user._id };
@@ -135,13 +130,24 @@ router.get('/:id', wrap(async (req, res) => {
   res.json({ booking: b, review });
 }));
 
-// ---- Status change (state machine + atomic update + append-only history) ----
 router.patch('/:id/status', wrap(async (req, res) => {
   const next = str(req.body.status), note = str(req.body.note).slice(0, 200);
   const rule = FLOW[next];
   if (!rule) throw httpError(400, 'Unknown status');
   if (!rule.roles.includes(req.user.role)) throw httpError(403, `A ${req.user.role} cannot set "${next}"`);
   const b = await loadOwned(req);
+  const scheduledStart = b.scheduledAt?.getTime();
+  if (['On the way', 'In Progress'].includes(next) && !Number.isFinite(scheduledStart)) {
+    throw httpError(409, 'This booking has no valid appointment time. Contact the admin.');
+  }
+  if (['On the way', 'In Progress'].includes(next) && scheduledStart > Date.now()) {
+    const scheduledAt = new Intl.DateTimeFormat('en-PK', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Karachi',
+    }).format(b.scheduledAt);
+    throw httpError(409, `Work updates are available at or after ${scheduledAt} Pakistan time`);
+  }
 
   const filter = { _id: b._id, status: { $in: rule.from } };
   const set = { status: next };
@@ -171,7 +177,6 @@ router.patch('/:id/status', wrap(async (req, res) => {
     }
   }
 
-  // Store notifications for the customer, provider, and admin.
   const actorIsCustomer = String(req.user._id) === String(updated.customer);
   const actorIsProvider = updated.provider && String(req.user._id) === String(updated.provider);
   const statusLabel = next === 'Cancelled' ? 'cancelled' : `updated to "${next}"`;
@@ -218,7 +223,6 @@ router.patch('/:id/status', wrap(async (req, res) => {
   res.json({ booking: updated });
 }));
 
-// ---- Receipt ----
 router.get('/:id/receipt', wrap(async (req, res) => {
   const b = await loadOwned(req);
   await b.populate(POP);
