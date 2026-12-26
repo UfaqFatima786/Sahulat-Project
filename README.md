@@ -114,12 +114,6 @@ Deploy or redeploy after setting the variable. `client/vercel.json` rewrites Rea
 - For local API development, run `node server.js` in `server`; Vercel uses `app.js` to export the same Express app.
 - `npm run seed` deletes existing users, providers, services, bookings, payments, and notifications before reseeding. Run it only against a fresh database or when intentionally wiping that data.
 
-## Security notes
-- Passwords are hashed with bcrypt; JWT is verified on every protected route.
-- Role (`allow`) and ownership (`canView`, `customer`/`provider` filters) are enforced on the server; the React route guards are only for UX.
-- Request fields are coerced to strings (`str()`) to block NoSQL operator injection; helmet, CORS allow-list, rate limit on auth routes, upload type/size limits, CSV formula-injection guard.
-- No secrets in the repo: `.env` is git-ignored, only `.env.example` is committed.
-
 ## Known issues / honest limits
 - Uploaded photos and documents use public ImageKit/Cloudinary/local URLs (not signed), so anyone with the link can open them. Avoid uploading highly sensitive material.
 - Wallet and revenue are simulated. No real payment gateway.
