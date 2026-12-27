@@ -119,4 +119,3 @@ Deploy or redeploy after setting the variable. `client/vercel.json` rewrites Rea
 - Wallet and revenue are simulated. No real payment gateway.
 - Wallet debit and payment record are two separate writes (no multi-document transaction), so a crash between them could leave a pending payment. A production version should use a MongoDB transaction (needs a replica set; Atlas has one).
 - A provider who cancels an accepted job cancels the booking (it is not re-opened to other providers).
-- Automated tests are not included; the Postman collection in `postman/` is the API test aid.
