@@ -107,13 +107,6 @@ Create another Vercel project from the same repository and set **Root Directory*
 
 Deploy or redeploy after setting the variable. `client/vercel.json` rewrites React Router routes to `index.html`, so refreshing nested client pages works.
 
-### Vercel deployment notes
-
-- Socket.IO has been replaced with authenticated API polling: notifications refresh every 30 seconds, provider jobs every 15 seconds, booking details every 12 seconds, and admin charts every 60 seconds. Updates are not instant.
-- Vercel limits function request payloads. Uploads are limited to **1 MB per file**, with at most three files per request; this keeps multi-file requests below the platform payload limit. Production uploads require ImageKit or Cloudinary.
-- For local API development, run `node server.js` in `server`; Vercel uses `app.js` to export the same Express app.
-- `npm run seed` deletes existing users, providers, services, bookings, payments, and notifications before reseeding. Run it only against a fresh database or when intentionally wiping that data.
-
 ## Known issues / honest limits
 - Uploaded photos and documents use public ImageKit/Cloudinary/local URLs (not signed), so anyone with the link can open them. Avoid uploading highly sensitive material.
 - Wallet and revenue are simulated. No real payment gateway.
