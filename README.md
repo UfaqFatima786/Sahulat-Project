@@ -1,4 +1,4 @@
-# Sahulat: local services platform (MERN)
+# Sahulat: local services platform (MERN STACK)
 
 Customers book home / health / tutoring services, providers manage jobs, and admins run the marketplace. Every sensitive action is checked on the backend by role and ownership.
 
